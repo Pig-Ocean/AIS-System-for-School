@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>脊柱健康 - 校内集成管理系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', 'PingFang SC', sans-serif; background-color: #f8fafc; color: #1e293b; }
+        .glass-card { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        .chart-container { position: relative; height: 300px; width: 100%; }
+    </style>
+</head>
+<body>
+    <div id="app" class="flex min-h-screen">
+        <aside class="w-64 bg-white border-r border-slate-200 flex flex-col hidden lg:flex">
+            <div class="p-6">
+                <div class="flex items-center space-x-3 mb-8">
+                    <div class="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold shadow-lg shadow-blue-200">S</div>
+                    <span class="text-xl font-bold tracking-tight text-slate-800">SpineGuard</span>
+                </div>
+                
+                <nav class="space-y-1">
+                    <button @click="currentView = 'dashboard'" :class="navClass(currentView === 'dashboard')">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                        数据大屏首页
+                    </button>
+                    <button @click="currentView = 'classes'; subView = 'grid'" :class="navClass(currentView === 'classes')">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                        班级管理中心
+                    </button>
+                    <button @click="currentView = 'highrisk'" :class="navClass(currentView === 'highrisk')">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                        高危预警管理
+                    </button>
+                    <button @click="currentView = 'training'" :class="navClass(currentView === 'training')">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        康复训练管理
+                    </button>
+                </nav>
+            </div>
+            
+            <div class="mt-auto p-6 border-t border-slate-100">
+                <div class="bg-slate-50 rounded-2xl p-4 flex items-center space-x-3">
+                    <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-xs">王</div>
+                    <div>
+                        <p class="text-[10px] text-slate-500 leading-none mb-1">校医务室</p>
+                        <p class="text-xs font-bold text-slate-700 leading-none">王老师</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="flex-1 h-screen overflow-y-auto custom-scrollbar">
+            <header class="bg-white/80 backdrop-blur-md sticky top-0 z-30 border-b border-slate-100 px-8 py-4 flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <span class="text-slate-400 font-medium">系统管理</span>
+                    <span class="text-slate-300">/</span>
+                    <span class="text-sm font-bold text-blue-600 capitalize">{{ viewName }}</span>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <div class="bg-blue-50 px-4 py-2 rounded-xl flex items-center space-x-2 border border-blue-100">
+                        <div class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></div>
+                        <span class="text-xs font-bold text-blue-700">最新体检: 2026-03-10</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="p-8 max-w-7xl mx-auto">
+                <section v-show="currentView === 'dashboard'" class="animate-in fade-in slide-in-from-bottom-4 duration-700">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                        <div v-for="stat in stats" :key="stat.label" class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+                            <div class="flex justify-between items-start mb-4">
+                                <div :class="['p-2 rounded-xl bg-opacity-10', stat.colorClass]">
+                                    <component :is="stat.icon" class="w-5 h-5" :class="stat.iconColor"></component>
+                                </div>
+                                <span :class="['text-xs font-bold px-2 py-1 rounded-lg', stat.trendUp ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600']">
+                                    {{ stat.trendUp ? '↑' : '↓' }} {{ stat.percent }}%
+                                </span>
+                            </div>
+                            <p class="text-sm font-medium text-slate-500 mb-1">{{ stat.label }}</p>
+                            <h3 class="text-3xl font-black text-slate-800">{{ stat.value }}</h3>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div class="lg:col-span-2 bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
+                            <div class="flex items-center justify-between mb-8">
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-lg">脊柱异常率趋势</h3>
+                                    <p class="text-xs text-slate-400 mt-1">基于最近 6 次校内大筛查数据</p>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <span class="flex items-center text-[10px] font-bold text-slate-400"><span class="w-2 h-2 bg-blue-500 rounded-full mr-1"></span> 异常率 (%)</span>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="trendChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
+                            <h3 class="font-bold text-slate-800 text-lg mb-2">体检结果分布</h3>
+                            <p class="text-xs text-slate-400 mb-6">当前周期异常人群风险等级占比</p>
+                            <div class="chart-container" style="height: 220px;">
+                                <canvas id="riskPieChart"></canvas>
+                            </div>
+                            <div class="mt-6 space-y-2">
+                                <div v-for="(item, idx) in riskLegend" :key="idx" class="flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 transition-colors">
+                                    <div class="flex items-center">
+                                        <span class="w-2 h-2 rounded-full mr-3" :style="{backgroundColor: item.color}"></span>
+                                        <span class="text-xs font-bold text-slate-600">{{ item.name }}</span>
+                                    </div>
+                                    <span class="text-xs font-black text-slate-800">{{ item.value }}%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+                        <!-- 修改：将班级管理卡片改为浅色背景，与周围统一 -->
+                        <button @click="currentView = 'classes'" class="relative overflow-hidden p-6 bg-white text-slate-800 rounded-3xl border border-slate-100 shadow-sm hover:shadow-md transition-all group">
+                            <div class="relative z-10">
+                                <h4 class="font-bold text-lg mb-1">班级管理中心</h4>
+                                <p class="text-slate-400 text-xs">查看全校 24 个班级实时进度</p>
+                            </div>
+                            <div class="absolute -right-4 -bottom-4 text-slate-100/10 group-hover:scale-110 transition-transform">
+                                <svg class="w-24 h-24" fill="currentColor" viewBox="0 0 24 24"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                            </div>
+                        </button>
+                        <button @click="currentView = 'highrisk'" class="p-6 bg-white border-2 border-slate-100 rounded-3xl hover:border-red-200 transition-all text-left">
+                            <h4 class="font-bold text-lg text-slate-800 mb-1">高危预警管理</h4>
+                            <p class="text-slate-500 text-xs">共有 {{ highRiskStudents.length }} 名学生需立即处理</p>
+                        </button>
+                        <button @click="currentView = 'training'" class="p-6 bg-white border-2 border-slate-100 rounded-3xl hover:border-green-200 transition-all text-left">
+                            <h4 class="font-bold text-lg text-green-600 mb-1">康复训练管理</h4>
+                            <p class="text-slate-500 text-xs">今日已有 12 名学生完成训练签到</p>
+                        </button>
+                    </div>
+                </section>
+
+                <section v-if="currentView === 'classes'" class="animate-in slide-in-from-bottom-4 duration-500">
+                    <div v-if="subView === 'grid'">
+                        <!-- 新增：时间选择功能（体检日期） -->
+                        <div class="flex items-center space-x-4 mb-6">
+                            <div class="flex items-center space-x-2 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+                                <span class="text-xs font-bold text-slate-500">体检日期:</span>
+                                <select class="bg-transparent border-none text-xs font-bold text-blue-600 focus:ring-0">
+                                    <option>2026-03-10 (最新)</option>
+                                    <option>2025-10-15</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div v-for="gradeName in ['初一', '初二', '初三']" :key="gradeName" class="mb-10">
+                            <h2 class="text-lg font-bold text-slate-700 mb-4 flex items-center">
+                                <span class="w-1.5 h-5 bg-blue-500 rounded-full mr-3"></span>{{ gradeName }}年级
+                            </h2>
+                            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
+                                <div v-for="n in 8" :key="n"
+                                     @click="handleClassClick(gradeName, n)"
+                                     :class="[
+                                        'p-4 rounded-2xl border transition-all relative overflow-hidden flex flex-col justify-between h-32',
+                                        isPending(gradeName, n) ? 'bg-slate-50 border-slate-100 opacity-60 cursor-not-allowed' : 'bg-white border-slate-100 shadow-sm hover:shadow-md cursor-pointer group'
+                                     ]">
+                                    <div>
+                                        <div class="flex justify-between items-start">
+                                            <span class="font-bold text-slate-800">{{ n }} 班</span>
+                                            <span v-if="!isPending(gradeName, n)" class="text-[10px] bg-blue-50 text-blue-500 px-1.5 py-0.5 rounded">{{ 25 + n }}人</span>
+                                        </div>
+                                        <div class="text-[10px] mt-1 text-slate-400">{{ isPending(gradeName, n) ? '待体检' : '已完成' }}</div>
+                                    </div>
+                                    <div v-if="!isPending(gradeName, n)">
+                                        <div class="flex justify-between items-end mb-1">
+                                            <span class="text-[10px] font-medium" :class="getRiskTextColor(n)">风险: {{ n % 3 === 0 ? '高' : '低' }}</span>
+                                        </div>
+                                        <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                                            <div :class="['h-full bg-blue-500']" :style="{ width: (n*10)%100 + '%' }"></div>
+                                        </div>
+                                    </div>
+                                    <div v-if="gradeName === '初一' && n === 1" class="absolute top-1 right-1"><span class="flex h-2 w-2 rounded-full bg-blue-500 animate-ping"></span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div v-else class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+                        <div class="p-6 border-b border-slate-50 flex justify-between items-center">
+                            <button @click="subView = 'grid'" class="text-blue-600 text-sm font-bold">← 返回班级列表</button>
+                            <h2 class="font-bold">初一 (1) 班 名录</h2>
+                        </div>
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 text-slate-400 text-[10px] uppercase font-bold">
+                                <tr><th class="px-8 py-4">姓名</th><th class="px-8 py-4">Cobb角</th><th class="px-8 py-4">等级</th><th class="px-8 py-4 text-right">报告</th></tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-50">
+                                <tr v-for="s in demoClassList" :key="s.name" class="hover:bg-slate-50/50">
+                                    <td class="px-8 py-4 font-bold text-slate-700">{{ s.name }}</td>
+                                    <td class="px-8 py-4 font-mono">{{ s.angle }}°</td>
+                                    <td class="px-8 py-4">
+                                        <span :class="['px-2 py-0.5 rounded text-[10px] font-bold', s.level === 'N' ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600']">{{ s.level }}</span>
+                                    </td>
+                                    <td class="px-8 py-4 text-right"><button class="text-blue-500 text-xs">查看</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section v-if="currentView === 'highrisk'" class="animate-in fade-in duration-500">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 space-y-4 md:space-y-0">
+                        <div class="relative w-full md:w-96">
+                            <input v-model="searchQuery" type="text" placeholder="按姓名检索高危学生..." class="w-full bg-white border border-slate-200 rounded-xl px-10 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                            <svg class="absolute left-3 top-3 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        </div>
+                        <div class="flex space-x-3">
+                            <select v-model="sortBy" class="bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm font-medium text-slate-600 outline-none">
+                                <option value="level">按严重程度排序</option>
+                                <option value="angle">按 Cobb 角数值排序</option>
+                                <option value="date">按检测日期排序</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div v-for="student in filteredHighRisk" :key="student.id" 
+                 @click="showDetail(student)"
+                 class="bg-white rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition-all cursor-pointer overflow-hidden group">
+                <div class="p-5">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center space-x-3">
+                            <div :class="['w-10 h-10 rounded-full flex items-center justify-center text-white font-bold', getLevelBg(student.level)]">
+                                {{ student.name[0] }}
+                            </div>
+                            <div>
+                                <h3 class="font-semibold text-slate-800 text-lg">{{ student.name }}</h3>
+                                <p class="text-xs text-slate-400">学号: {{ student.studentId }}</p>
+                            </div>
+                        </div>
+                        <span :class="['px-3 py-1 rounded-full text-xs font-bold border', getLevelStyle(student.level)]">
+                            等级 {{ student.level }}
+                        </span>
+                    </div>
+
+                    <div class="space-y-2 mb-4 text-sm text-slate-600">
+                        <div class="flex justify-between">
+                            <span>班级：</span><span class="text-slate-900">{{ student.grade }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Cobb 角参考：</span><span class="font-semibold text-slate-900">{{ student.cobbAngle }}°</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>检测日期：</span><span class="text-slate-900">{{ student.date }}</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-50 flex justify-end">
+                        <span class="text-blue-600 text-sm font-medium group-hover:underline">查看详情报告 →</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+                </section>
+
+                <section v-if="currentView === 'training'" class="animate-in fade-in duration-500">
+                    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                        <div class="lg:col-span-1 space-y-4">
+                            <div class="bg-green-600 rounded-3xl p-6 text-white shadow-lg shadow-green-100">
+                                <h3 class="font-bold text-lg mb-4 text-green-100">今日训练安排</h3>
+                                <p class="text-3xl font-black mb-1">16:40</p>
+                                <p class="text-sm opacity-80 mb-6">室内体育馆 2F 康复中心</p>
+                                <div class="flex -space-x-2">
+                                    <div v-for="i in 4" :key="i" class="w-8 h-8 rounded-full border-2 border-green-600 bg-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-600">小{{String.fromCharCode(65+i)}}</div>
+                                    <div class="w-8 h-8 rounded-full border-2 border-green-600 bg-green-500 flex items-center justify-center text-[10px] font-bold">+12</div>
+                                </div>
+                            </div>
+
+                            <!-- 新增器材管理模块 -->
+                            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm">
+                                <h4 class="font-bold text-slate-800 mb-4 text-sm">器材状态</h4>
+                                <div class="space-y-4">
+                                    <div v-for="item in ['矫正体操垫', '平衡球', '牵引器']" :key="item" class="flex items-center justify-between">
+                                        <span class="text-xs text-slate-500">{{item}}</span>
+                                        <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="lg:col-span-3">
+                            <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+                                <div class="p-6 border-b border-slate-50 flex justify-between items-center">
+                                    <h3 class="font-bold text-slate-800">本周康复排期</h3>
+                                    <button class="bg-slate-900 text-white text-[10px] font-bold px-4 py-2 rounded-lg">新增排期</button>
+                                </div>
+                                <div v-for="plan in trainingPlans" :key="plan.id" class="flex items-center p-6 border-b border-slate-50 last:border-0 hover:bg-slate-50/50 transition-colors">
+                                    <div class="w-16 flex flex-col items-center justify-center border-r border-slate-100 mr-6">
+                                        <span class="text-xs font-bold text-slate-400 uppercase">{{ plan.day }}</span>
+                                        <span class="text-xl font-black text-slate-800">{{ plan.date }}</span>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h4 class="font-bold text-slate-800">{{ plan.title }}</h4>
+                                        <div class="flex items-center space-x-4 mt-1">
+                                            <span class="text-xs text-slate-500 flex items-center"><svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>{{ plan.time }}</span>
+                                            <span class="text-xs text-slate-500 flex items-center">{{ plan.loc }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-xs font-bold text-slate-800 mb-1">{{ plan.students }} 人参加</div>
+                                        <button class="text-[10px] text-blue-600 font-bold hover:underline">管理名单</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <div v-if="selectedStudent" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+                <div class="p-6 border-b border-slate-100 flex justify-between items-center sticky top-0 bg-white">
+                    <h2 class="text-xl font-bold text-slate-800">体测详细报告 - {{ selectedStudent.name }}</h2>
+                    <button @click="selectedStudent = null" class="text-slate-400 hover:text-slate-600 text-2xl">&times;</button>
+                </div>
+                
+                <div class="p-8">
+                    <div class="grid grid-cols-2 gap-6 mb-8">
+                        <div class="bg-slate-50 p-4 rounded-lg text-center">
+                            <p class="text-sm text-slate-500 mb-1">风险系数</p>
+                            <p :class="['text-2xl font-bold', getLevelText(selectedStudent.level)]">
+                                {{ selectedStudent.level === 'S' ? '极高风险' : (selectedStudent.level === 'H' ? '高风险' : '中风险') }}
+                            </p>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-lg text-center">
+                            <p class="text-sm text-slate-500 mb-1">建议操作</p>
+                            <p class="text-base font-semibold text-slate-800">{{ selectedStudent.advice }}</p>
+                        </div>
+                    </div>
+
+                    <h3 class="font-bold text-slate-800 mb-4 flex items-center">
+                        <span class="w-1 h-5 bg-blue-500 rounded mr-2"></span> 检测指标
+                    </h3>
+                    <div class="space-y-4 text-slate-700">
+                        <div class="flex justify-between border-b pb-2">
+                            <span>侧弯部位：</span><span class="font-medium">{{ selectedStudent.position }}</span>
+                        </div>
+                        <div class="flex justify-between border-b pb-2">
+                            <span>ATR (躯干旋转角)：</span><span class="font-medium font-mono text-red-500">{{ selectedStudent.atr }}°</span>
+                        </div>
+                        <div class="flex justify-between border-b pb-2">
+                            <span>肩膀对称性：</span><span class="font-medium">{{ selectedStudent.shoulder }}</span>
+                        </div>
+                        <div class="mt-6 p-4 bg-blue-50 text-blue-800 rounded-lg text-sm leading-relaxed">
+                            <strong>系统分析：</strong> 该生在 {{ selectedStudent.date }} 的筛查中表现出明显的{{ selectedStudent.position }}倾斜。建议尽快安排家长带往三甲医院脊柱外科进行 X 光片（全脊柱正侧位）进一步确诊。
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="p-6 bg-slate-50 flex justify-end space-x-3">
+                    <button @click="selectedStudent = null" class="px-6 py-2 bg-white border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-100">关闭</button>
+                    <button class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 shadow-md">打印报告</button>
+                </div>
+            </div>
+        </div>
+    </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const { createApp, ref, computed, onMounted } = Vue;
+
+createApp({
+    setup() {
+        const currentView = ref('dashboard');
+        const subView = ref('grid');
+        const searchQuery = ref('');
+        const sortBy = ref('level');
+        const selectedStudent = ref(null);
+
+        const viewName = computed(() => {
+            const names = { dashboard: '数据大屏', classes: '班级管理中心', highrisk: '高危预警', training: '康复训练' };
+            return names[currentView.value];
+        });
+
+        // 首页图例数据
+        const riskLegend = [
+            { name: '正常 (N)', value: 82.5, color: '#3b82f6' },
+            { name: '中低风险 (M/H)', value: 14.3, color: '#f59e0b' },
+            { name: '严重预警 (S)', value: 3.2, color: '#ef4444' }
+        ];
+
+        // 统计数据
+        const stats = ref([
+            { label: '在校学生总数', value: '2,482', percent: '0', trendUp: true, icon: 'UsersIcon', iconColor: 'text-blue-600', colorClass: 'bg-blue-500' },
+            { label: '今日待筛查', value: '124', percent: '12', trendUp: false, icon: 'ClockIcon', iconColor: 'text-orange-600', colorClass: 'bg-orange-500' },
+            { label: '高危预警人数', value: '18', percent: '5', trendUp: true, icon: 'AlertIcon', iconColor: 'text-red-600', colorClass: 'bg-red-500' },
+            { label: '完成训练量', value: '86', percent: '22', trendUp: true, icon: 'CheckIcon', iconColor: 'text-green-600', colorClass: 'bg-green-500' }
+        ]);
+
+        // 班级逻辑
+        const isPending = (grade, n) => grade === '初三' && n >= 6;
+        const handleClassClick = (grade, n) => { if (grade === '初一' && n === 1) subView.value = 'students'; };
+        const getRiskTextColor = (n) => n % 3 === 0 ? 'text-red-500' : 'text-green-500';
+        const demoClassList = ref(Array.from({ length: 26 }, (_, i) => ({
+            name: `学生${String.fromCharCode(65 + i)}`,
+            angle: (Math.random() * 15).toFixed(1),
+            level: i % 7 === 0 ? 'S' : 'N'
+        })));
+
+        // 高危预警数据
+        const highRiskStudents = ref([
+           { id: 1, studentId: '20240101', name: '小萌', level: 'S', grade: '初一(3)班', cobbAngle: 24.5, date: '2024-03-10', position: '胸椎右侧', atr: 9, shoulder: '左高右低', advice: '立即就医' },
+            { id: 2, studentId: '20240145', name: '小李', level: 'H', grade: '初二(1)班', cobbAngle: 18.2, date: '2024-03-11', position: '腰椎左侧', atr: 6, shoulder: '明显不对称', advice: '专科复查' },
+            { id: 3, studentId: '20240212', name: '小王', level: 'M', grade: '初二(8)班', cobbAngle: 12.0, date: '2024-03-09', position: '胸腰段', atr: 4, shoulder: '轻微不对称', advice: '密切观察' },
+            { id: 4, studentId: '20240089', name: '小明', level: 'S', grade: '初三(5)班', cobbAngle: 28.1, date: '2024-03-11', position: '胸椎右侧', atr: 11, shoulder: '左高右低', advice: '立即就医' },
+            { id: 5, studentId: '20240305', name: '小陈', level: 'M', grade: '初一(2)班', cobbAngle: 11.5, date: '2024-03-08', position: '腰椎左侧', atr: 3, shoulder: '基本持平', advice: '姿势纠正' },
+            { id: 6, studentId: '20240192', name: '小月', level: 'S', grade: '初一(4)班', cobbAngle: 24.9, date: '2024-03-10', position: '胸椎右侧', atr: 10, shoulder: '左低右高', advice: '立即就医' },
+            { id: 7, studentId: '20240333', name: '小源', level: 'H', grade: '初三(6)班', cobbAngle: 17.2, date: '2024-03-11', position: '腰椎左侧', atr: 7, shoulder: '明显不对称', advice: '专科复查' },
+            { id: 8, studentId: '20240290', name: '小张', level: 'M', grade: '初二(7)班', cobbAngle: 11.9, date: '2024-03-09', position: '胸腰段', atr: 5, shoulder: '轻微不对称', advice: '密切观察' },
+            { id: 9, studentId: '20240378', name: '小泓', level: 'S', grade: '初三(8)班', cobbAngle: 29.1, date: '2024-03-11', position: '胸椎右侧', atr: 10, shoulder: '左高右低', advice: '立即就医' },
+            { id: 10, studentId: '20240023', name: '小文', level: 'M', grade: '初三(2)班', cobbAngle: 12.5, date: '2024-03-08', position: '腰椎左侧', atr: 4, shoulder: '基本持平', advice: '姿势纠正' }
+        ]);
+
+        const severityWeight = { 'S': 1, 'H': 2, 'M': 3, 'N': 4 }; // 越小越严重
+        const filteredHighRisk = computed(() => {
+            const q = searchQuery.value.trim().toLowerCase();
+            let list = highRiskStudents.value.filter(s => {
+                if (!q) return true;
+                return (s.name && s.name.toLowerCase().includes(q)) || (s.studentId && s.studentId.toLowerCase().includes(q));
+            }).slice();
+
+            if (sortBy.value === 'angle') {
+                list.sort((a, b) => b.cobbAngle - a.cobbAngle);
+                return list;
+            }
+            if (sortBy.value === 'level') {
+                list.sort((a, b) => {
+                    const wa = severityWeight[a.level] ?? 99;
+                    const wb = severityWeight[b.level] ?? 99;
+                    return wa - wb;
+                });
+                return list;
+            }
+            if (sortBy.value === 'date') {
+                list.sort((a, b) => new Date(b.date) - new Date(a.date));
+                return list;
+            }
+            return list;
+        });
+
+        // alias（兼容）
+        const students = computed(() => filteredHighRisk.value);
+
+        const trainingPlans = ref([
+            { id: 1, day: 'Tue', date: '11', title: '脊柱侧弯矫正操 (初一初二混合组)', time: '16:40 - 17:30', loc: '体育馆 2F', students: 16 },
+            { id: 2, day: 'Thu', date: '13', title: '核心肌群强化训练 (高危组)', time: '16:40 - 17:30', loc: '康复中心', students: 8 },
+            { id: 3, day: 'Fri', date: '14', title: '姿态纠正与支具检查', time: '12:30 - 13:30', loc: '校医务室', students: 5 },
+        ]);
+
+        // 样式函数
+        const getLevelStyle = (level) => {
+            if (level === 'S') return 'bg-red-50 text-red-600 border-red-200';
+            if (level === 'H') return 'bg-orange-50 text-orange-600 border-orange-200';
+            return 'bg-yellow-50 text-yellow-600 border-yellow-200';
+        };
+        const getLevelBg = (level) => {
+            if (level === 'S') return 'bg-red-500';
+            if (level === 'H') return 'bg-orange-500';
+            return 'bg-yellow-500';
+        };
+
+        // 新增：返回给模板使用（模态里用了）
+        const getLevelText = (level) => {
+            if (level === 'S') return 'text-red-600';
+            if (level === 'H') return 'text-orange-600';
+            return 'text-yellow-600';
+        };
+
+        // 点击卡片显示详情（将 selectedStudent 设为该生）
+        const showDetail = (student) => {
+            selectedStudent.value = student;
+        };
+
+        // 图表初始化（保持你原来的实现）
+        const initCharts = () => {
+            // 1. 折线图
+            const ctxTrend = document.getElementById('trendChart').getContext('2d');
+            new Chart(ctxTrend, {
+                type: 'line',
+                data: {
+                    labels: ['10-15', '11-20', '12-28', '02-15', '03-01', '03-10'],
+                    datasets: [{
+                        label: '异常率',
+                        data: [12.5, 11.2, 10.8, 9.4, 8.7, 8.2],
+                        borderColor: '#3b82f6',
+                        borderWidth: 4,
+                        backgroundColor: 'rgba(59, 130, 246, 0.05)',
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#3b82f6',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: false, grid: { borderDash: [5, 5], color: '#f1f5f9' }, ticks: { callback: v => v + '%' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // 2. 饼图
+            const ctxRisk = document.getElementById('riskPieChart').getContext('2d');
+            new Chart(ctxRisk, {
+                type: 'doughnut',
+                data: {
+                    labels: ['正常', '中低风险', '严重预警'],
+                    datasets: [{
+                        data: [82.5, 14.3, 3.2],
+                        backgroundColor: ['#3b82f6', '#f59e0b', '#ef4444'],
+                        borderWidth: 0,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '75%',
+                    plugins: { legend: { display: false } }
+                }
+            });
+        };
+
+        onMounted(() => {
+            initCharts();
+        });
+
+        return {
+            currentView, subView, viewName, stats, searchQuery, sortBy, selectedStudent,
+            isPending, handleClassClick, getRiskTextColor, demoClassList,
+            highRiskStudents, filteredHighRisk, students, trainingPlans, riskLegend,
+            getLevelStyle, getLevelBg, getLevelText, showDetail,
+            navClass: (active) => `w-full flex items-center px-4 py-3 rounded-xl text-sm font-bold transition-all ${active ? 'bg-blue-50 text-blue-600 shadow-sm shadow-blue-50/50' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'}`
+        };
+    }
+}).mount('#app');
+    </script>
+</body>
+</html>
