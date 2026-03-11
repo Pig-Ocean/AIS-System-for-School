@@ -177,10 +177,10 @@
                                     </div>
                                     <div v-if="!isPending(gradeName, n)">
                                         <div class="flex justify-between items-end mb-1">
-                                            <span class="text-[10px] font-medium" :class="getRiskTextColor(n)">风险: {{ n % 3 === 0 ? '高' : '低' }}</span>
+                                            <span class="text-[10px] font-medium" :class="getRiskTextColor(gradeName, n)">风险: {{ getRiskLevel(gradeName, n) }}</span>
                                         </div>
                                         <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                                            <div :class="['h-full bg-blue-500']" :style="{ width: (n*10)%100 + '%' }"></div>
+                                            <div :class="['h-full bg-blue-500']" :style="{ width: getRiskPercent(gradeName, n) + '%' }"></div>
                                         </div>
                                     </div>
                                     <div v-if="gradeName === '初一' && n === 1" class="absolute top-1 right-1"><span class="flex h-2 w-2 rounded-full bg-blue-500 animate-ping"></span></div>
@@ -405,7 +405,6 @@ createApp({
         // 班级逻辑
         const isPending = (grade, n) => grade === '初三' && n >= 6;
         const handleClassClick = (grade, n) => { if (grade === '初一' && n === 1) subView.value = 'students'; };
-        const getRiskTextColor = (n) => n % 3 === 0 ? 'text-red-500' : 'text-green-500';
         const demoClassList = ref(Array.from({ length: 26 }, (_, i) => ({
             name: `学生${String.fromCharCode(65 + i)}`,
             angle: (Math.random() * 15).toFixed(1),
@@ -481,6 +480,28 @@ createApp({
             return 'text-yellow-600';
         };
 
+        // 新增：按你提供的逻辑计算风险百分比与等级
+        const getRiskPercent = (grade, n) => {
+            if (grade === '初一' && n === 1) return 12; // 故意让1班风险高点
+            const base = (grade === '初三' ? 2 : 4); 
+            return ( (n * 3 + base) % 15 ) + 2; 
+        };
+
+        const getRiskLevel = (grade, n) => {
+            const p = getRiskPercent(grade, n);
+            if (p > 14) return '高';
+            if (p > 10) return '中';
+            return '低';
+        };
+
+        // 基于等级返回对应文字颜色（用于风险文字）
+        const getRiskTextColor = (grade, n) => {
+            const lvl = getRiskLevel(grade, n);
+            if (lvl === '高') return 'text-red-500';
+            if (lvl === '中') return 'text-orange-500';
+            return 'text-green-500';
+        };
+
         // 点击卡片显示详情（将 selectedStudent 设为该生）
         const showDetail = (student) => {
             selectedStudent.value = student;
@@ -551,6 +572,7 @@ createApp({
             isPending, handleClassClick, getRiskTextColor, demoClassList,
             highRiskStudents, filteredHighRisk, students, trainingPlans, riskLegend,
             getLevelStyle, getLevelBg, getLevelText, showDetail,
+            getRiskPercent, getRiskLevel,
             navClass: (active) => `w-full flex items-center px-4 py-3 rounded-xl text-sm font-bold transition-all ${active ? 'bg-blue-50 text-blue-600 shadow-sm shadow-blue-50/50' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'}`
         };
     }
